@@ -225,11 +225,15 @@ func ListContainers(socketPath string, enforceNetworkValidation bool) ([]Contain
 		// Short ID like docker ps
 		shortId := c.ID[:12]
 
-		// Inspect container to get hostname
 		hostname := ""
-		containerInfo, err := cli.ContainerInspect(ctx, c.ID)
-		if err == nil && containerInfo.Config != nil {
-			hostname = containerInfo.Config.Hostname
+		// Only include hostnames when we're intentionally using hostname-based routing.
+		// Pangolin may prefer the hostname field when present, so avoid populating it
+		// when we want targets to resolve via container IPs.
+		if !useContainerIpAddresses {
+			containerInfo, err := cli.ContainerInspect(ctx, c.ID)
+			if err == nil && containerInfo.Config != nil {
+				hostname = containerInfo.Config.Hostname
+			}
 		}
 
 		// Skip host container if set
